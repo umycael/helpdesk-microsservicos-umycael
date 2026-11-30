@@ -1,22 +1,77 @@
+x-container: &container
+  read_only: true
+  tmpfs:
+    - /tmp
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  healthcheck:
+    test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/saude', timeout=2)"]
+    interval: 3s
+    timeout: 3s
+    retries: 10
+
+x-config: &config
+  JWT_SEGREDO: ${JWT_SEGREDO:-}
+  TOKEN_MINUTOS: ${TOKEN_MINUTOS:-60}
+  DADOS_EXEMPLO: ${DADOS_EXEMPLO:-1}
+  DOCS: ${DOCS:-1}
+
 services:
-  helpdesk:
-    build: .
-    ports:
-      - "127.0.0.1:8000:8000"   # só acessível pelo próprio computador
-    env_file:
-      - path: .env
-        required: false
+  usuarios:
+    <<: *container
+    build:
+      context: .
+      args:
+        SERVICO: usuarios
     environment:
-      DADOS_EXEMPLO: ${DADOS_EXEMPLO:-1}
+      <<: *config
+      SENHA_EXEMPLO: ${SENHA_EXEMPLO:-Helpdesk2026}
+      DATABASE_URL_USUARIOS: sqlite:////dados/usuarios.db
     volumes:
-      - dados:/dados
-    read_only: true
-    tmpfs:
-      - /tmp
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
+      - dados_usuarios:/dados
+
+  inventario:
+    <<: *container
+    build:
+      context: .
+      args:
+        SERVICO: inventario
+    environment:
+      <<: *config
+      DATABASE_URL_INVENTARIO: sqlite:////dados/inventario.db
+    volumes:
+      - dados_inventario:/dados
+
+  chamados:
+    <<: *container
+    build:
+      context: .
+      args:
+        SERVICO: chamados
+    environment:
+      <<: *config
+      DATABASE_URL_CHAMADOS: sqlite:////dados/chamados.db
+    volumes:
+      - dados_chamados:/dados
+
+  gateway:
+    <<: *container
+    build:
+      context: .
+      args:
+        SERVICO: gateway
+    depends_on:
+      - usuarios
+      - inventario
+      - chamados
+    environment:
+      DOCS: ${DOCS:-1}
+    ports:
+      - "127.0.0.1:8000:8000"
 
 volumes:
-  dados:
+  dados_usuarios:
+  dados_inventario:
+  dados_chamados:

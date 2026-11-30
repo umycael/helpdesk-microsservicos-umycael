@@ -1,16 +1,19 @@
 FROM python:3.12-slim
 
-# Não roda como root dentro do contêiner
 RUN useradd --create-home --uid 10001 helpdesk && mkdir /dados && chown helpdesk /dados
 
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
+
+ARG SERVICO
 COPY app ./app
+COPY servicos/__init__.py ./servicos/__init__.py
+COPY servicos/${SERVICO} ./servicos/${SERVICO}
 
 USER helpdesk
-ENV DATABASE_URL=sqlite:////dados/helpdesk.db \
+ENV MODULO=servicos.${SERVICO}.main:app \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+CMD ["sh", "-c", "exec uvicorn \"$MODULO\" --host 0.0.0.0 --port 8000"]

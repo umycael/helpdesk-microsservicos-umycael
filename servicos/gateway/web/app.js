@@ -1,7 +1,7 @@
 // Tela do HelpDesk. Todo texto vindo da API passa por esc() antes de ir para o HTML,
 // para impedir que um título como <script> seja executado (XSS).
 "use strict";
-const API = "";  // em microsserviços, continua vazio: a tela é servida pelo gateway
+const API = "";
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = (s) => new Date(s).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -36,7 +36,7 @@ async function carregar() {
   const avisosDeFalha = [];
   const tentar = (caminho, padrao) => req("GET", caminho).catch((e) => { avisosDeFalha.push(e.message); return padrao; });
   const [lista, ativos, chamados, painel, avisos] = await Promise.all([
-    tentar("/usuarios", []), tentar("/ativos", []), tentar("/chamados", []),
+    tentar("/usuarios", []), tentar("/ativos", null), tentar("/chamados", []),
     tentar("/chamados/painel", { total: 0, por_status: {}, atrasados: 0 }), tentar("/notificacoes", []),
   ]);
   usuarios = lista;
@@ -54,6 +54,7 @@ async function carregar() {
   $("avisos").innerHTML = avisos.slice().reverse().slice(0, 6).map((a) =>
     `<div class="aviso"><b>${esc(a.tipo)}</b><br>${esc(a.mensagem)}<small>${esc(fmt(a.criada_em))}</small></div>`).join("") || "<small>Nenhuma notificação.</small>";
   $("erro").textContent = [...new Set(avisosDeFalha)].join(" ");
+  if (ativos === null) return;
   $("ativo").innerHTML = `<option value="">Nenhum</option>` + ativos.map((a) => `<option value="${esc(a.id)}">${esc(a.patrimonio)} · ${esc(a.descricao)}</option>`).join("");
 }
 
