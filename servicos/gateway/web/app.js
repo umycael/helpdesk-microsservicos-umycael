@@ -11,17 +11,26 @@ let token = null, eu = null, usuarios = [];
 try { token = sessionStorage.getItem("token"); } catch (e) { token = null; }
 
 async function req(metodo, caminho, corpo) {
+  const sessao = token;
   const cab = { "Content-Type": "application/json" };
-  if (token) cab.Authorization = "Bearer " + token;
+  if (sessao) cab.Authorization = "Bearer " + sessao;
   const r = await fetch(API + caminho, { method: metodo, headers: cab, body: corpo ? JSON.stringify(corpo) : undefined });
   const dados = await r.json().catch(() => ({}));
-  if (r.status === 401 && caminho !== "/auth/login") { sair(); throw new Error("Sessão expirada. Entre novamente."); }
+  if (r.status === 401 && caminho !== "/auth/login") { if (token === sessao) sair(); throw new Error("Sessão expirada. Entre novamente."); }
   if (!r.ok) throw new Error(typeof dados.detail === "string" ? dados.detail : "Dados inválidos (" + r.status + ").");
   return dados;
 }
 
 function guardarToken(t) { token = t; try { t ? sessionStorage.setItem("token", t) : sessionStorage.removeItem("token"); } catch (e) {} }
-function sair() { guardarToken(null); eu = null; mostrar(false); }
+function sair() {
+  guardarToken(null);
+  eu = null;
+  usuarios = [];
+  mostrar(false);
+  for (const id of ["quem", "kpis", "lista", "avisos", "ativo", "erro"]) {
+    $(id).textContent = "";
+  }
+}
 function mostrar(logado) {
   $("tela-login").hidden = logado; $("tela-sistema").hidden = !logado; $("barra").hidden = !logado;
 }
@@ -30,8 +39,9 @@ const equipe = () => eu && (eu.perfil === "tecnico" || eu.perfil === "admin");
 
 async function carregar() {
   $("erro").textContent = "";
-  eu = await req("GET", "/auth/eu");
-  $("quem").textContent = eu.nome + " (" + eu.perfil + ")";
+  const sessao = token;
+  const usuario = await req("GET", "/auth/eu");
+  if (token !== sessao) return;
   // Cada parte da tela carrega separada: se um serviço cair, o resto continua aparecendo
   const avisosDeFalha = [];
   const tentar = (caminho, padrao) => req("GET", caminho).catch((e) => { avisosDeFalha.push(e.message); return padrao; });
@@ -39,6 +49,9 @@ async function carregar() {
     tentar("/usuarios", []), tentar("/ativos", null), tentar("/chamados", []),
     tentar("/chamados/painel", { total: 0, por_status: {}, atrasados: 0 }), tentar("/notificacoes", []),
   ]);
+  if (token !== sessao) return;
+  eu = usuario;
+  $("quem").textContent = eu.nome + " (" + eu.perfil + ")";
   usuarios = lista;
   const ps = painel.por_status;
   $("kpis").innerHTML = [["Total", painel.total], ["Abertos", ps.aberto || 0], ["Em atendimento", ps.em_atendimento || 0],
@@ -68,7 +81,15 @@ function acoes(c, tecnicos) {
   return "";
 }
 
-async function acao(f) { try { await f(); await carregar(); } catch (e) { $("erro").textContent = e.message; } }
+async function acao(f) {
+  const sessao = token;
+  try {
+    await f();
+    if (token === sessao) await carregar();
+  } catch (e) {
+    if (token === sessao) $("erro").textContent = e.message;
+  }
+}
 
 $("lista").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-acao]");
