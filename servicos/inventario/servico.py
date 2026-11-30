@@ -2,9 +2,9 @@
 from sqlalchemy.orm import Session
 
 from app.erros import NaoEncontrado, RegraDeNegocio
-from app.inventario import repositorio
-from app.inventario.esquemas import AtivoCriar
-from app.inventario.modelos import Ativo
+from servicos.inventario import repositorio
+from servicos.inventario.esquemas import AtivoCriar
+from servicos.inventario.modelos import Ativo
 
 
 def criar(db: Session, dados: AtivoCriar) -> Ativo:

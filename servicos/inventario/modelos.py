@@ -1,7 +1,7 @@
 from sqlalchemy import String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.database import Base
+from servicos.inventario.banco import Base
 
 
 class Ativo(Base):
