@@ -1,7 +1,7 @@
 from sqlalchemy import Boolean, String
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.database import Base
+from servicos.usuarios.banco import Base
 
 
 class Usuario(Base):

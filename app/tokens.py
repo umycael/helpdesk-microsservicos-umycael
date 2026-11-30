@@ -17,13 +17,16 @@ def criar(usuario_id: int, perfil: str) -> tuple[str, datetime]:
     return jwt.encode(dados, JWT_SEGREDO, algorithm=JWT_ALGORITMO), expira
 
 
-def ler(token: str) -> int:
-    """Devolve o id do usuário do token, ou lança TokenInvalido."""
+def ler(token: str) -> tuple[int, str]:
+    """Devolve o ID e o perfil do token."""
     try:
         dados = jwt.decode(
             token, JWT_SEGREDO, algorithms=[JWT_ALGORITMO], issuer=JWT_EMISSOR,
-            options={"require": ["exp", "iat", "sub", "iss"]},
+            options={"require": ["exp", "iat", "sub", "iss", "perfil"]},
         )
-        return int(dados["sub"])
+        perfil = dados["perfil"]
+        if perfil not in ("solicitante", "tecnico", "admin"):
+            raise TokenInvalido()
+        return int(dados["sub"]), perfil
     except (jwt.PyJWTError, ValueError) as erro:
         raise TokenInvalido() from erro

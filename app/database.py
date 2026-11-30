@@ -1,24 +1,18 @@
-"""Conexão com o banco de dados (um único banco para todo o monólito)."""
+import os
+
 from sqlalchemy import create_engine
-from sqlalchemy.orm import DeclarativeBase, sessionmaker
-
-from app.config import DATABASE_URL
-
-engine = create_engine(
-    DATABASE_URL,
-    connect_args={"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {},
-)
-SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+from sqlalchemy.orm import sessionmaker
 
 
-class Base(DeclarativeBase):
-    pass
+class Banco:
+    def __init__(self, nome, base):
+        url = os.getenv(f"DATABASE_URL_{nome.upper()}", f"sqlite:///./{nome}.db")
+        self.base = base
+        self.engine = create_engine(
+            url, connect_args={"check_same_thread": False} if url.startswith("sqlite") else {},
+        )
+        self.sessao = sessionmaker(bind=self.engine, autoflush=False, expire_on_commit=False)
 
-
-def get_db():
-    """Abre uma sessão por requisição e fecha no final."""
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+    def get_db(self):
+        with self.sessao() as db:
+            yield db

@@ -11,3 +11,7 @@ class RegraDeNegocio(Exception):
 
 class SemPermissao(Exception):
     """O usuário está logado, mas não pode fazer esta operação."""
+
+
+class DependenciaIndisponivel(Exception):
+    pass

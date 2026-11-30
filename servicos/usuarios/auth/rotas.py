@@ -4,12 +4,13 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from sqlalchemy.orm import Session
 
-from app.auth import limite, senhas, tokens
-from app.auth.dependencias import usuario_atual
-from app.database import get_db
-from app.usuarios import servico as usuarios
-from app.usuarios.esquemas import UsuarioSaida
-from app.usuarios.modelos import Usuario
+from app import tokens
+from servicos.usuarios.auth import limite, senhas
+from servicos.usuarios.auth.dependencias import usuario_atual
+from servicos.usuarios.banco import get_db
+from servicos.usuarios import servico as usuarios
+from servicos.usuarios.esquemas import UsuarioSaida
+from servicos.usuarios.modelos import Usuario
 
 router = APIRouter(prefix="/auth", tags=["Autenticação"])
 

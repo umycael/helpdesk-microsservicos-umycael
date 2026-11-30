@@ -2,7 +2,7 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.usuarios.modelos import Usuario
+from servicos.usuarios.modelos import Usuario
 
 
 def salvar(db: Session, usuario: Usuario) -> Usuario:
