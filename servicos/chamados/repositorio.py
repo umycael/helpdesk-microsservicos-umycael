@@ -2,13 +2,12 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.chamados.modelos import Chamado, Comentario
+from servicos.chamados.modelos import Chamado, Comentario
 
 
 def salvar(db: Session, chamado: Chamado) -> Chamado:
     db.add(chamado)
-    db.commit()
-    db.refresh(chamado)
+    db.flush()
     return chamado
 
 
