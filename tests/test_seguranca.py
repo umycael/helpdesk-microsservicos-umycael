@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 import jwt
 
 from app import config
-from tests.conftest import SENHA
+from conftest import SENHA
 
 
 def abrir(cliente, h, **extra):
@@ -58,12 +58,12 @@ def test_token_sem_assinatura_alg_none(cliente, contas):
 def test_token_expirado(cliente, contas):
     antigo = datetime.now(timezone.utc) - timedelta(hours=2)
     vencido = jwt.encode({"sub": str(contas["ana"]["id"]), "iss": config.JWT_EMISSOR, "iat": antigo,
-                          "exp": antigo + timedelta(minutes=5)}, config.JWT_SEGREDO, algorithm="HS256")
+                          "exp": antigo + timedelta(minutes=5), "perfil": "solicitante"}, config.JWT_SEGREDO, algorithm="HS256")
     assert cliente.get("/auth/eu", headers={"Authorization": f"Bearer {vencido}"}).status_code == 401
 
 
 def test_senha_guardada_com_hash(sessao, contas):
-    from app.usuarios.modelos import Usuario
+    from servicos.usuarios.modelos import Usuario
     with sessao() as db:
         u = db.query(Usuario).filter_by(email="ana@x.com").one()
         assert SENHA not in u.senha_hash and u.senha_hash.startswith("scrypt$")
@@ -138,7 +138,7 @@ def test_texto_com_html_e_guardado_como_texto(cliente, contas):
 
 def test_tela_escapa_o_html():
     from pathlib import Path
-    js = (Path(__file__).parent.parent / "app" / "web" / "app.js").read_text()
+    js = (Path(__file__).parent.parent / "servicos" / "gateway" / "web" / "app.js").read_text()
     assert "const esc =" in js and "onclick" not in js
 
 

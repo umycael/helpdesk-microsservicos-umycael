@@ -8,7 +8,7 @@ for colocar o sistema em produção.
 
 | Risco | Proteção |
 |---|---|
-| Acesso sem login | Todas as rotas, exceto `/auth/login`, `/saude` e a tela, exigem token JWT (`Authorization: Bearer ...`). |
+| Acesso sem login | Cada serviço valida o JWT (`Authorization: Bearer ...`) nas rotas de negócio. Login e saúde são públicos. |
 | Senhas vazadas do banco | Senhas guardadas só como hash **scrypt** com sal aleatório. A senha nunca é salva nem devolvida pela API. |
 | Adivinhar senhas | Bloqueio temporário após 5 tentativas erradas (por e-mail e endereço). Mensagem igual para e-mail inexistente e senha errada. |
 | Token falsificado | Token assinado (HS256) com segredo do servidor, com validade, emissor e algoritmo fixos (tokens `alg: none` são recusados). |
@@ -22,16 +22,13 @@ for colocar o sistema em produção.
 | Erros que vazam detalhes | Erros de banco respondem com mensagem genérica. |
 | Dependências vulneráveis | Versões fixas, `pip-audit` no GitHub Actions a cada envio e Dependabot semanal. |
 | Contêiner | Roda como usuário sem privilégios, sistema de arquivos somente leitura, sem capacidades extras, porta exposta só em `127.0.0.1`. |
-| Segredos no código | Segredos só por variável de ambiente (`.env`, fora do Git). |
+| Segredos do JWT | Segredos só por variável de ambiente (`.env`, fora do Git). |
 
-## Antes de usar em produção
+## Configuração
 
-- Defina `JWT_SEGREDO` com pelo menos 32 caracteres aleatórios.
-- Rode com `DADOS_EXEMPLO=0` (os usuários de exemplo têm senha conhecida) e `DOCS=0`.
-- Coloque o sistema atrás de HTTPS (por exemplo, um proxy reverso com certificado).
-- Troque o SQLite por um banco gerenciado (PostgreSQL) com backup.
-- O limite de tentativas de login fica em memória: com várias instâncias, use um armazenamento compartilhado (Redis).
+- `python3 configurar.py` cria o segredo aleatório no `.env`. Os três serviços de negócio recebem o mesmo valor. O gateway encaminha o cabeçalho de autorização.
+- Inventário e Chamados validam o token e consultam a rota `/auth/eu` de Usuários com o mesmo token. A rota verifica se a conta está ativa e devolve o perfil atual.
+- Apenas o gateway publica porta no host. Cada contêiner de negócio monta seu próprio volume.
+- A limitação de tentativas de login funciona em memória no serviço de Usuários. Com o gateway, o endereço visto pelo serviço de login é o do proxy interno.
 
-## Como relatar um problema
-
-Encontrou uma falha? Não abra uma issue pública: envie os detalhes diretamente ao professor.
+Antes de usar fora do ambiente de aula, desabilite os dados de exemplo com `DADOS_EXEMPLO=0` e a documentação com `DOCS=0`. Para expor o gateway em rede, configure HTTPS.
