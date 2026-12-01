@@ -1,6 +1,6 @@
 # HelpDesk TI · Microsserviços
 
-**Vídeo de demonstração** · link a adicionar após a gravação.
+**[Vídeo de demonstração no YouTube](https://youtu.be/4JqLZ-dkPQs)**
 
 Trabalho individual de Arquitetura de Software. A aplicação usa a [base do Prof. Filipe Cavalcante](https://github.com/prof-filipecavalcante/helpdesk-ti).
 
